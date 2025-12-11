@@ -82,9 +82,10 @@ class TestBuilder:
         tags: List[str] = None,
         documentation: str = "",
         remove_library_prefixes: bool = True,
+        successful_steps_only: bool = True,
     ) -> Dict[str, Any]:
         """
-        Generate Robot Framework test suite from successful execution steps.
+        Generate Robot Framework test suite from execution steps.
 
         Args:
             session_id: Session with executed steps
@@ -92,6 +93,7 @@ class TestBuilder:
             tags: Test tags
             documentation: Test documentation
             remove_library_prefixes: Remove library prefixes from keywords (e.g., "Browser.Click" -> "Click")
+            successful_steps_only: Whether to include only successful steps (default: True). Set to False to include failed steps too.
 
         Returns:
             Generated test suite with RF API objects and text representation
@@ -126,19 +128,21 @@ class TestBuilder:
                     "suite": None,
                 }
 
-            # Filter successful steps
-            successful_steps = [step for step in steps if step.get("status") == "pass"]
+            # Start with all steps, then filter to only successful ones if needed
+            filtered_steps = steps
+            if successful_steps_only:
+                filtered_steps = [step for step in steps if step.get("status") == "pass"]
 
-            if not successful_steps:
+            if not filtered_steps:
                 return {
                     "success": False,
-                    "error": "No successful steps to build suite from",
+                    "error": "No steps to build suite from",
                     "suite": None,
                 }
 
-            # Build test case from steps
+            # Build test case from filtered steps
             test_case = await self._build_test_case(
-                successful_steps,
+                filtered_steps,
                 test_name or f"Test_{session_id}",
                 tags,
                 documentation,
@@ -159,7 +163,7 @@ class TestBuilder:
             rf_text = await self._generate_rf_text(suite)
 
             # Generate execution statistics
-            stats = await self._generate_statistics(successful_steps, suite)
+            stats = await self._generate_statistics(filtered_steps, suite)
 
             # Build structured steps (keywords + control blocks) for consumers
             structured_cases = []

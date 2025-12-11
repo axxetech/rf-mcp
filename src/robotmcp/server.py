@@ -1624,6 +1624,7 @@ async def build_test_suite(
     tags: List[str] = None,
     documentation: str = "",
     remove_library_prefixes: bool = True,
+    successful_steps_only: bool = True,
 ) -> Dict[str, Any]:
     """Generate a Robot Framework test suite from previously executed steps.
 
@@ -1633,6 +1634,7 @@ async def build_test_suite(
         tags: Optional test tags.
         documentation: Optional test case documentation.
         remove_library_prefixes: Whether to strip library prefixes from keywords.
+        successful_steps_only: Whether to include only successful steps (default: True). Set to False to include failed steps too.
 
     Returns:
         Dict[str, Any]: Suite generation result:
@@ -1674,7 +1676,7 @@ async def build_test_suite(
 
     # Build the test suite with resolved session
     result = await test_builder.build_suite(
-        resolved_session_id, test_name, tags, documentation, remove_library_prefixes
+        resolved_session_id, test_name, tags, documentation, remove_library_prefixes, successful_steps_only
     )
 
     # Add session resolution info to result
